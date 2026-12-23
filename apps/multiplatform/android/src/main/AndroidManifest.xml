@@ -93,6 +93,7 @@
         <data android:scheme="http" />
         <data android:scheme="https" />
         <data android:host="cham.chat" />
+        <data android:host="smp.cham.chat" />
         <data android:path="/invitation" />
         <data android:path="/contact" />
         <data android:path="/a" />
