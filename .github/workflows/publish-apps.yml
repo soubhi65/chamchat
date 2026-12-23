@@ -65,6 +65,8 @@ jobs:
           | Ubuntu and Debian, 64-bit | `chamchat-linux.deb` |
           | Other Linux, 64-bit | `chamchat-linux.AppImage` |
 
-          Windows warns about an unknown publisher because the installer isn't signed yet. `SHA256SUMS` lists the checksums. The source code of this version is attached below.
+          Windows warns about an unknown publisher because the installer isn't signed yet. `SHA256SUMS` lists the checksums. The apps were built from the source code at SOURCE_LINK.
           EOF
-          gh release create "$TAG" out/* --target "$SHA" --draft="$DRAFT" --prerelease --title "ChamChat $TAG" --notes-file notes.md
+          sed -i "s#SOURCE_LINK#https://github.com/$GH_REPO/tree/$SHA#" notes.md
+          # no --target: GitHub refuses a commit whose workflow files differ from main's
+          gh release create "$TAG" out/* --draft="$DRAFT" --prerelease --title "ChamChat $TAG" --notes-file notes.md
