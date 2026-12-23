@@ -44,7 +44,16 @@ jobs:
           else
             echo "$CHAMCHAT_TURN_SERVERS" | tr -s ', \t\r\n' '\n' | grep -v '^$' > "$RUNNER_TEMP/turn"
             echo "Call servers: $(wc -l < "$RUNNER_TEMP/turn")"
-            ! grep -qvE '^turns?:[^:@/]+:[^:@/]+@[^:@/]+:[0-9]+(\?transport=(tcp|udp))?$' "$RUNNER_TEMP/turn" || { echo "::error::CHAMCHAT_TURN_SERVERS has an address in the wrong format"; exit 1; }
+            # says what is wrong without printing any of the address, as these logs are public
+            n=0; bad=0
+            while read -r a; do
+              n=$((n+1)); why=""
+              [[ "$a" =~ ^turns?: ]] || why+=" doesn't start with turn: or turns:;"
+              [[ "$a" =~ ^[a-z]+:[^:@/]+:[^:@/]+@ ]] || why+=" has no user:password@ after that, or a character that isn't allowed in it;"
+              [[ "$a" =~ @[A-Za-z0-9.-]+:[0-9]+(\?transport=(tcp|udp))?$ ]] || why+=" doesn't end with @host:port;"
+              [ -z "$why" ] || { bad=1; echo "::error::CHAMCHAT_TURN_SERVERS, address $n:$why"; }
+            done < "$RUNNER_TEMP/turn"
+            [ "$bad" = 0 ] || exit 1
           fi
           key="$RUNNER_TEMP/key.jks"
           if [ -n "$KEYSTORE_BASE64" ]; then
