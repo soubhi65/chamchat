@@ -1,4 +1,5 @@
-# Puts the apps of a finished "Build apps" run on a public release page. Started by hand only.
+# Puts the apps of a finished "Build apps" run on a release page. Started by hand only.
+# A draft is visible only to people who can change this repository.
 name: Publish apps
 
 on:
@@ -10,6 +11,10 @@ on:
       tag:
         description: Release name, such as v7.1.10-test1
         required: true
+      public:
+        description: Publish for everyone, not as a draft
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -23,6 +28,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.run_id }}
       TAG: ${{ inputs.tag }}
+      DRAFT: ${{ !inputs.public }}
     steps:
       - name: Check the build
         run: |
@@ -61,4 +67,4 @@ jobs:
 
           Windows warns about an unknown publisher because the installer isn't signed yet. `SHA256SUMS` lists the checksums. The source code of this version is attached below.
           EOF
-          gh release create "$TAG" out/* --target "$SHA" --prerelease --title "ChamChat $TAG" --notes-file notes.md
+          gh release create "$TAG" out/* --target "$SHA" --draft="$DRAFT" --prerelease --title "ChamChat $TAG" --notes-file notes.md
