@@ -180,7 +180,7 @@ buildConfig {
     buildConfigField("int", "DESKTOP_VERSION_CODE", "${extra["desktop.version_code"]}")
     buildConfigField("String", "DATABASE_BACKEND", "\"${extra["database.backend"]}\"")
     buildConfigField("Boolean", "SIMPLEX_ASSETS", "$hasSimplexAssets")
-    buildConfigField("String", "CHAMCHAT_TURN_SERVERS", "\"${System.getenv("CHAMCHAT_TURN_SERVERS").orEmpty()}\"") // see ChamChat.kt
+    buildConfigField("String", "CHAMCHAT_TURN_SERVERS", "\"${System.getenv("CHAMCHAT_TURN_SERVERS").orEmpty().split(Regex("[\\s,]+")).filter { it.isNotEmpty() }.joinToString(",")}\"") // see ChamChat.kt
   }
 }
 

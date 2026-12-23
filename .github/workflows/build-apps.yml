@@ -39,7 +39,13 @@ jobs:
         run: scripts/chamchat/fetch-core.sh android
       - name: Prepare the signing key
         run: |
-          [ -n "$CHAMCHAT_TURN_SERVERS" ] || echo "::notice::CHAMCHAT_TURN_SERVERS is not set. This build uses SimpleX's call servers."
+          if [ -z "$CHAMCHAT_TURN_SERVERS" ]; then
+            echo "::notice::CHAMCHAT_TURN_SERVERS is not set. This build uses SimpleX's call servers."
+          else
+            echo "$CHAMCHAT_TURN_SERVERS" | tr -s ', \t\r\n' '\n' | grep -v '^$' > "$RUNNER_TEMP/turn"
+            echo "Call servers: $(wc -l < "$RUNNER_TEMP/turn")"
+            ! grep -qvE '^turns?:[^:@/]+:[^:@/]+@[^:@/]+:[0-9]+(\?transport=(tcp|udp))?$' "$RUNNER_TEMP/turn" || { echo "::error::CHAMCHAT_TURN_SERVERS has an address in the wrong format"; exit 1; }
+          fi
           key="$RUNNER_TEMP/key.jks"
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$key"
