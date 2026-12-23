@@ -798,7 +798,8 @@ private fun ToggleFilterEnabledButton() {
 @Composable
 expect fun ActiveCallInteractiveArea(call: Call)
 
-fun connectIfOpenedViaUri(rhId: Long?, uri: String, chatModel: ChatModel) {
+fun connectIfOpenedViaUri(rhId: Long?, openedUri: String, chatModel: ChatModel) {
+  val uri = ChamChat.connectionLink(openedUri)
   Log.d(TAG, "connectIfOpenedViaUri: opened via link")
   if (chatModel.currentUser.value == null) {
     chatModel.appOpenUrl.value = rhId to uri
@@ -814,8 +815,8 @@ fun connectIfOpenedViaUri(rhId: Long?, uri: String, chatModel: ChatModel) {
   }
 }
 
-// the app's own scheme, for every link that is not a connection link, which stays on simplex:
-internal const val appLinkScheme = "simplexchat"
+// the app's own scheme; ChamChat.connectionLink turns its connection links into simplex: links
+internal const val appLinkScheme = "chamchat"
 internal const val connectionLinkScheme = "simplex"
 private const val badgeLinkPath = "/badge/code/"
 
@@ -829,7 +830,7 @@ fun isConnectionLink(uri: String): Boolean =
 // a link type added in a later version reaches this build too, so an unknown path asks for an update
 private fun openAppLink(rhId: Long?, uri: String) {
   // a link that does not parse is dropped, as iOS never receives one; one that parses without
-  // a path, such as simplexchat:badge/code/X, is an unknown link on both platforms
+  // a path, such as chamchat:badge/code/X, is an unknown link on both platforms
   val parsed = uriCreateOrNull(uri) ?: return
   val path = parsed.path ?: ""
   if (path.startsWith(badgeLinkPath)) {

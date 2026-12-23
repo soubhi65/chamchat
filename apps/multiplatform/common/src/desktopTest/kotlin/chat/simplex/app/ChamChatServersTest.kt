@@ -39,4 +39,14 @@ class ChamChatServersTest {
     assertEquals(listOf("turns:turn.example.org:5349"), s?.urls)
     assertEquals("user" to "secret", s?.username to s?.credential)
   }
+
+  @Test
+  fun ownConnectionLinksReachTheCoreAsSimplexLinks() {
+    assertEquals("simplex:/a#key?h=smp.cham.chat", ChamChat.connectionLink("chamchat:/a#key?h=smp.cham.chat"))
+    assertEquals("simplex:/invitation#/?v=2", ChamChat.connectionLink("chamchat:/invitation#/?v=2"))
+    assertEquals("simplex:/g#key?h=smp.cham.chat&c=x", ChamChat.connectionLink("https://cham.chat/g#key?h=smp.cham.chat&c=x"))
+    assertEquals("simplex:/i#id/key?h=smp.cham.chat", ChamChat.connectionLink("https://cham.chat/i#id/key"))
+    assertEquals("simplex:/a#key?c=x&h=smp.cham.chat", ChamChat.connectionLink("https://cham.chat/a#key?c=x"))
+    listOf("chamchat:/badge/code/x", "chamchat:/about", "simplex:/a#key", "https://smp.cham.chat/a#key", "https://cham.chat/", "https://cham.chat.example.org/a#key").forEach { assertEquals(it, ChamChat.connectionLink(it)) }
+  }
 }

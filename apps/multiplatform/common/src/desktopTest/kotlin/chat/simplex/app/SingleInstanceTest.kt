@@ -219,7 +219,7 @@ class SingleInstanceTest {
     assertTakenWithoutLink("link over the length bound")
 
     // 4214 characters but 8414 bytes; a read cut at the bound would end on a whole character and decode to an accepted link
-    Files.writeString(show, "simplexchat:/x" + "é".repeat(4200))
+    Files.writeString(show, "chamchat:/x" + "é".repeat(4200))
     assertTakenWithoutLink("multi-byte link over the byte bound")
     assertEquals(listOf(), fileNames(dir), "a rejected signal must still be removed")
   }

@@ -5,4 +5,4 @@ Comment=Private messenger with no phone number, no email and no account
 Exec=/opt/chamchat/bin/chamchat %u
 Icon=/opt/chamchat/lib/chamchat
 Categories=Network;InstantMessaging;
-MimeType=x-scheme-handler/simplexchat;x-scheme-handler/simplex;
+MimeType=x-scheme-handler/chamchat;x-scheme-handler/simplex;

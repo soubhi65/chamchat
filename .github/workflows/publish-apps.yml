@@ -1,0 +1,64 @@
+# Puts the apps of a finished "Build apps" run on a public release page. Started by hand only.
+name: Publish apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Number of the "Build apps" run, from its address
+        required: true
+      tag:
+        description: Release name, such as v7.1.10-test1
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the build
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run.json
+          jq -e '.path == ".github/workflows/build-apps.yml" and .conclusion == "success" and .head_branch == "main" and .event != "pull_request"' run.json
+          echo "SHA=$(jq -r .head_sha run.json)" >> "$GITHUB_ENV"
+      - name: Get the apps
+        run: |
+          gh run download "$RUN_ID" -D in
+          mkdir out
+          mv in/chamchat-android/chamchat.apk out/chamchat-android.apk
+          mv in/chamchat-android/chamchat-armv7a.apk out/chamchat-android-older-phones.apk
+          mv in/chamchat-windows/chamchat-windows-x86_64.msi out/chamchat-windows.msi
+          mv in/chamchat-linux/chamchat_x86_64.deb out/chamchat-linux.deb
+          mv in/chamchat-linux/chamchat-x86_64.AppImage out/chamchat-linux.AppImage
+          cd out && sha256sum chamchat-* | tee SHA256SUMS
+      - name: Check the Android signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          for apk in out/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk" | grep -qi "SHA-256 digest: 89ddaddcb84e5271c9a2f743a76dbec7041c56e6253fe4dbe58189ed23e6389b" ||
+              { echo "::error::$apk is not signed with ChamChat's permanent key"; exit 1; }
+          done
+      - name: Publish
+        run: |
+          cat > notes.md <<'EOF'
+          Test version of ChamChat, based on SimpleX Chat v7.1.10. ChamChat is not made or endorsed by SimpleX Chat Ltd.
+
+          | Device | File |
+          |---|---|
+          | Android 8 or later | `chamchat-android.apk` |
+          | Android, if that one won't install | `chamchat-android-older-phones.apk` |
+          | Windows, 64-bit | `chamchat-windows.msi` |
+          | Ubuntu and Debian, 64-bit | `chamchat-linux.deb` |
+          | Other Linux, 64-bit | `chamchat-linux.AppImage` |
+
+          Windows warns about an unknown publisher because the installer isn't signed yet. `SHA256SUMS` lists the checksums. The source code of this version is attached below.
+          EOF
+          gh release create "$TAG" out/* --target "$SHA" --prerelease --title "ChamChat $TAG" --notes-file notes.md

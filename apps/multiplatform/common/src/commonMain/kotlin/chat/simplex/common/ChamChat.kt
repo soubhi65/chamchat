@@ -36,6 +36,21 @@ object ChamChat {
   const val WEBSITE = "https://cham.chat"
   const val SOURCE_URL = "https://github.com/soubhi65/chamchat"
 
+  private val ownConnectionLink = Regex("^(chamchat:|https?://cham\\.chat)/((a|c|g|i|contact|invitation)([/#].*)?)$", RegexOption.IGNORE_CASE)
+  private val shortLink = Regex("^[acgi]/?#.+", RegexOption.IGNORE_CASE)
+
+  /**
+   * "chamchat:/a#..." and "https://cham.chat/a#..." as "simplex:/a#...", which the core reads; other links unchanged.
+   * Web pages use chamchat: so that their button can't open SimpleX when both apps are installed.
+   * The core would take cham.chat for a message server, and needs the server of a short link in its "h" parameter.
+   */
+  fun connectionLink(uri: String): String {
+    val link = ownConnectionLink.find(uri)?.groupValues?.get(2) ?: return uri
+    val query = link.substringAfter('?', "")
+    val server = if (!shortLink.matches(link) || query.split("&").any { it.startsWith("h=") }) "" else if (query.isEmpty()) "?h=smp.cham.chat" else "&h=smp.cham.chat"
+    return "simplex:/$link$server"
+  }
+
   /** Chats need both kinds, so the app stays on the built-in servers until both are set. */
   val hasOwnServers: Boolean = smpServers.isNotEmpty() && xftpServers.isNotEmpty()
 

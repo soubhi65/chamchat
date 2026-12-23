@@ -96,7 +96,7 @@ compose {
                   <string>$bundleID</string>
                   <key>CFBundleURLSchemes</key>
                   <array>
-                    <string>simplexchat</string>
+                    <string>chamchat</string>
                     <string>simplex</string>
                   </array>
                 </dict>

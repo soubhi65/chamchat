@@ -17,7 +17,7 @@ class AppLinksTest {
 
   @Test
   fun acceptsTheSchemeInAnyCase() {
-    val link = "SimplexChat:/badge/code/SB0000000000000000000"
+    val link = "ChamChat:/badge/code/SB0000000000000000000"
     assertEquals(link, linkFromArgs(arrayOf(link)))
   }
 
@@ -66,6 +66,6 @@ class AppLinksTest {
   @Test
   fun lengthBoundCountsUtf8Bytes() {
     // The link has 4213 characters but 8413 bytes, so a bound counted in characters would accept it.
-    assertNull(linkFromArgs(arrayOf("simplexchat:/" + "é".repeat(4200))))
+    assertNull(linkFromArgs(arrayOf("chamchat:/" + "é".repeat(4200))))
   }
 }

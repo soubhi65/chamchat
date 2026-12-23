@@ -58,7 +58,7 @@ internal sealed interface DesktopInstallation {
   data object Unpackaged : DesktopInstallation
 }
 
-// Only simplexchat: decides how the badge page ends, so simplex: is registered without being checked here.
+// Only chamchat: decides how the badge page ends, so simplex: is registered without being checked here.
 @Volatile
 private var registered = false
 

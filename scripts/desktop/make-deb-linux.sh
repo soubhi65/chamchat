@@ -52,10 +52,10 @@ sed -i "/Version/ s/\$/~$VERSION_CODENAME/" ./extracted/DEBIAN/control
 # jpackage uses the lowercase package name for everything people see
 sed -i -e 's|^Name=.*|Name=ChamChat|' -e 's|^Comment=.*|Comment=Private messenger|' -e 's|^Categories=.*|Categories=Network;InstantMessaging;|' ./extracted/opt/chamchat/lib/*.desktop
 sed -i -e 's|^Description:.*|Description: ChamChat private messenger|' ./extracted/DEBIAN/control
-# jpackage's desktop entry passes no URL and handles no MIME type; this registers the simplexchat: and simplex: schemes
-SCHEME_MIME_TYPE_LINE='MimeType=x-scheme-handler/simplexchat;x-scheme-handler/simplex;'
+# jpackage's desktop entry passes no URL and handles no MIME type; this registers the chamchat: and simplex: schemes
+SCHEME_MIME_TYPE_LINE='MimeType=x-scheme-handler/chamchat;x-scheme-handler/simplex;'
 sed -i -e '/%[uU]/!s|^Exec=.*|& %u|' -e "s|^MimeType=.*|$SCHEME_MIME_TYPE_LINE|" ./extracted/opt/chamchat/lib/*.desktop
-grep -qxF "$SCHEME_MIME_TYPE_LINE" ./extracted/opt/chamchat/lib/*.desktop || { echo "desktop entry does not register simplexchat: and simplex:" >&2; exit 1; }
+grep -qxF "$SCHEME_MIME_TYPE_LINE" ./extracted/opt/chamchat/lib/*.desktop || { echo "desktop entry does not register chamchat: and simplex:" >&2; exit 1; }
 find ./extracted/ -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 
 dpkg-deb --build --root-owner-group --uniform-compression ./extracted ./release/main/deb/chamchat_${ARCH}.deb

@@ -74,14 +74,14 @@
 
         <data android:scheme="simplex" />
       </intent-filter>
-      <!-- open simplexchat:/ app URI -->
+      <!-- open chamchat:/ app URI -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
 
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
 
-        <data android:scheme="simplexchat" />
+        <data android:scheme="chamchat" />
       </intent-filter>
       <!-- ChamChat's own links -->
       <intent-filter android:autoVerify="true">
