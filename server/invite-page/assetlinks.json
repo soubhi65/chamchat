@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "chat.cham.app",
+      "sha256_cert_fingerprints": [
+        "89:DD:AD:DC:B8:4E:52:71:C9:A2:F7:43:A7:6D:BE:C7:04:1C:56:E6:25:3F:E4:DB:E5:81:89:ED:23:E6:38:9B"
+      ]
+    }
+  }
+]
