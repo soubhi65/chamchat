@@ -1,0 +1,17 @@
+#!/bin/sh
+# Puts ChamChat's pages back after smp-server rewrites its own at each start.
+# Must run as the smp user: smp-server cannot start if it cannot rewrite these files.
+src=/opt/chamchat/pages
+www=/var/opt/simplex/www
+i=0
+while [ $i -lt 20 ] && grep -qs chamchat-page $www/a/index.html; do sleep 1; i=$((i+1)); done
+sleep 2
+for p in a c g i r contact invitation; do install -D -m 644 $src/invite.html $www/$p/index.html; done
+install -m 644 $src/home.html $www/index.html
+for d in well-known .well-known; do
+  [ -d $www/$d ] || continue
+  install -m 644 $src/assetlinks.json $www/$d/assetlinks.json
+  rm -f $www/$d/apple-app-site-association
+done
+cp -r $src/assets $www/
+chmod -R a+rX $www/assets
