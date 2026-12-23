@@ -70,6 +70,9 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlin.math.absoluteValue
 
+// The release notes in this file are SimpleX's own. Without them this view only tells about changed operator conditions.
+private const val RELEASE_NOTES = false
+
 @Composable
 fun ModalData.WhatsNewView(updatedConditions: Boolean = false, viaSettings: Boolean = false, now: Instant = Clock.System.now(), close: () -> Unit) {
   val currentVersion = remember { mutableStateOf(versionDescriptions.lastIndex) }
@@ -195,11 +198,11 @@ fun ModalData.WhatsNewView(updatedConditions: Boolean = false, viaSettings: Bool
         .padding(horizontal = DEFAULT_PADDING),
       verticalArrangement = Arrangement.spacedBy(DEFAULT_PADDING.times(0.75f))
     ) {
-      AppBarTitle(String.format(generalGetString(MR.strings.new_in_version), v.version), withPadding = false, bottomPadding = DEFAULT_PADDING)
+      AppBarTitle(if (RELEASE_NOTES) String.format(generalGetString(MR.strings.new_in_version), v.version) else generalGetString(MR.strings.onboarding_choose_server_operators), withPadding = false, bottomPadding = DEFAULT_PADDING)
 
       val modalManager = if (viaSettings) ModalManager.start else ModalManager.center
 
-      v.features.forEach { feature ->
+      if (RELEASE_NOTES) v.features.forEach { feature ->
         when (feature) {
           is VersionFeature.FeatureDescription -> {
             if (feature.show) {
@@ -212,7 +215,7 @@ fun ModalData.WhatsNewView(updatedConditions: Boolean = false, viaSettings: Bool
         }
       }
 
-      if (v.post != null) {
+      if (RELEASE_NOTES && v.post != null) {
         ReadMoreButton(v.post)
       }
 
@@ -263,7 +266,7 @@ fun ModalData.WhatsNewView(updatedConditions: Boolean = false, viaSettings: Bool
 
       Spacer(Modifier.fillMaxHeight().weight(1f))
 
-      pagination()
+      if (RELEASE_NOTES) pagination()
     }
   }
 }
@@ -1095,7 +1098,7 @@ fun setLastVersionDefault(m: ChatModel) {
 fun shouldShowWhatsNew(m: ChatModel): Boolean {
   val v = m.controller.appPrefs.whatsNewVersion.get()
   setLastVersionDefault(m)
-  return v != lastVersion
+  return RELEASE_NOTES && v != lastVersion
 }
 
 val WEFUNDER_URL = "https://wefunder.com/simplex.chat?utm_source=$APP_UTM_SOURCE"
@@ -1133,17 +1136,8 @@ private val crowdfundingLayout = if (appPlatform.isDesktop)
 else
   CrowdfundingLayout(Dp.Unspecified, RoundedCornerShape(CROWDFUNDING_IMAGE_CORNER_RADIUS), null)
 
-// Google Play policy restricts promoting investments, so Play builds only show it in the US
-@Composable
-fun crowdfundingAvailable(): Boolean {
-  if (!platform.androidIsPlayStoreBuild) return true
-  if (androidPlayStoreCountry.value == null) {
-    LaunchedEffect(Unit) {
-      if (androidPlayStoreCountry.value == null) platform.androidLoadPlayStoreCountry()
-    }
-  }
-  return androidPlayStoreCountry.value != null && isInUs()
-}
+// ChamChat does not promote SimpleX's fundraising
+fun crowdfundingAvailable(): Boolean = false
 
 fun isInUs(): Boolean =
   androidPlayStoreCountry.value == "US"

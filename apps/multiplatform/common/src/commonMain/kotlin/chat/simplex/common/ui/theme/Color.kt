@@ -14,7 +14,9 @@ fun oklch(L: Float, C: Float, H: Float, alpha: Float = 1f): Color {
 }
 
 val Indigo = Color(0xFF9966FF)
-val SimplexBlue = Color(0, 136, 255, 255)  // If this value changes also need to update #0088ff in string resource files
+val SimplexBlue = Color(0, 136, 255, 255) // the blue of formatted text in messages
+val ChamGreen = Color(0xFF0B7A55) // the same colour is set for links in string resource files, see scripts/chamchat/rebrand-strings.py
+val ChamGreenDark = Color(0xFF1FA374) // light enough to read on dark backgrounds
 val SimplexGreen = Color(77, 218, 103, 255)
 val SecretColor = Color(0x40808080)
 val LightGray = Color(241, 242, 246, 255)

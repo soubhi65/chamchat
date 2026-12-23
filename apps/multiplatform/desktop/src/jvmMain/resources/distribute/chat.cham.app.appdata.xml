@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>chat.cham.app</id>
+  <launchable type="desktop-id">chat.cham.app.desktop</launchable>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>AGPL-3.0</project_license>
+  <name>ChamChat</name>
+  <summary>Private messenger with no phone number, no email and no account</summary>
+  <description>
+    <p>ChamChat sends end-to-end encrypted messages, files and calls. You connect to people with a link or a QR code, and your profile and contacts are kept only on your device.</p>
+    <p>ChamChat is free software based on SimpleX Chat and is compatible with the SimpleX network. It is not made or endorsed by SimpleX Chat Ltd.</p>
+  </description>
+  <url type="homepage">https://cham.chat</url>
+  <url type="bugtracker">https://github.com/soubhi65/chamchat/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

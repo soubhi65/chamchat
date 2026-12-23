@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.simplex.common.BuildConfigCommon
+import chat.simplex.common.ChamChat
 import chat.simplex.common.model.*
 import chat.simplex.common.model.ChatController.appPrefs
 import chat.simplex.common.platform.*
@@ -97,7 +98,7 @@ fun YourNetworkView(chatModel: ChatModel) {
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
               ) {
-                ConfigureRoutersButton(serverOperators, selectedOperatorIds) {
+                if (!ChamChat.hasOwnServers) ConfigureRoutersButton(serverOperators, selectedOperatorIds) {
                   ModalManager.fullscreen.showCustomModal { close ->
                     ChooseServerOperators(serverOperators, selectedOperatorIds, close)
                   }
@@ -146,7 +147,7 @@ private fun YourNetworkDesktop(
           }
           Text(stringResource(MR.strings.onboarding_network_routers_cannot_know), style = MaterialTheme.typography.h3, fontWeight = FontWeight.Medium, color = MaterialTheme.colors.secondary, lineHeight = 25.sp, textAlign = TextAlign.Center)
           Spacer(Modifier.height(DEFAULT_PADDING))
-          ConfigureRoutersButton(serverOperators, selectedOperatorIds) {
+          if (!ChamChat.hasOwnServers) ConfigureRoutersButton(serverOperators, selectedOperatorIds) {
             ModalManager.fullscreen.showCustomModal(forceAnimated = true) { close ->
               ChooseServerOperators(serverOperators, selectedOperatorIds, close)
             }

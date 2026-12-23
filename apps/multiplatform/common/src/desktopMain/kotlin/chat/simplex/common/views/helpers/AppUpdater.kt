@@ -158,7 +158,11 @@ fun showAppUpdateNotice() {
 }
 
 private var updateCheckerJob: Job = Job()
+// ChamChat has no update feed yet, and SimpleX's would install SimpleX in place of this app
+private const val UPDATE_CHECKS = false
+
 fun setupUpdateChecker() = withLongRunningApi {
+  if (!UPDATE_CHECKS) return@withLongRunningApi
   updateCheckerJob.cancel()
   if (appPrefs.appUpdateChannel.get() == AppUpdatesChannel.DISABLED) {
     return@withLongRunningApi

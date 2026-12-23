@@ -25,6 +25,7 @@ import chat.simplex.common.model.MsgContent.MCUnknown
 import chat.simplex.common.model.SMPProxyFallback.AllowProtected
 import chat.simplex.common.model.SMPProxyMode.Always
 import dev.icerock.moko.resources.compose.painterResource
+import chat.simplex.common.ChamChat
 import chat.simplex.common.platform.*
 import chat.simplex.common.ui.theme.*
 import chat.simplex.common.views.badges.BadgeStore
@@ -125,6 +126,7 @@ class AppPreferences {
   val laLockDelay = mkIntPreference(SHARED_PREFS_LA_LOCK_DELAY, 30)
   val laNoticeShown = mkBoolPreference(SHARED_PREFS_LA_NOTICE_SHOWN, false)
   val webrtcIceServers = mkStrPreference(SHARED_PREFS_WEBRTC_ICE_SERVERS, null)
+  val profilesToSetUp = mkStrPreference(SHARED_PREFS_PROFILES_TO_SET_UP, null) // see ChamChat.kt
   val privacyProtectScreen = mkBoolPreference(SHARED_PREFS_PRIVACY_PROTECT_SCREEN, true)
   val privacyAcceptImages = mkBoolPreference(SHARED_PREFS_PRIVACY_ACCEPT_IMAGES, true)
   val privacyLinkPreviews = mkBoolPreference(SHARED_PREFS_PRIVACY_LINK_PREVIEWS, true)
@@ -418,6 +420,7 @@ class AppPreferences {
     private const val SHARED_PREFS_LA_LOCK_DELAY = "LocalAuthenticationLockDelay"
     private const val SHARED_PREFS_LA_NOTICE_SHOWN = "LANoticeShown"
     private const val SHARED_PREFS_WEBRTC_ICE_SERVERS = "WebrtcICEServers"
+    private const val SHARED_PREFS_PROFILES_TO_SET_UP = "ProfilesToSetUp"
     private const val SHARED_PREFS_PRIVACY_PROTECT_SCREEN = "PrivacyProtectScreen"
     private const val SHARED_PREFS_PRIVACY_ACCEPT_IMAGES = "PrivacyAcceptImages"
     private const val SHARED_PREFS_PRIVACY_TRANSFER_IMAGES_INLINE = "PrivacyTransferImagesInline"
@@ -739,6 +742,7 @@ object ChatController {
         Log.d(TAG, "startChat: running")
       }
       apiStartChat()
+      ChamChat.chatStarted(user)
       appPrefs.chatStopped.set(false)
       withLongRunningApi { BadgeStore.presentUnfinished() }
       if (appPrefs.shouldDeleteDatabaseBackups.get()) {
@@ -1035,7 +1039,10 @@ object ChatController {
 
   suspend fun apiCreateActiveUser(rh: Long?, p: Profile?, pastTimestamp: Boolean = false, ctrl: ChatCtrl? = null): User? {
     val r = sendCmd(rh, CC.CreateActiveUser(p, pastTimestamp = pastTimestamp), ctrl)
-    if (r is API.Result && r.res is CR.ActiveUser) return r.res.user.updateRemoteHostId(rh)
+    if (r is API.Result && r.res is CR.ActiveUser) {
+      if (rh == null && ctrl == null) ChamChat.profileCreated(r.res.user)
+      return r.res.user.updateRemoteHostId(rh)
+    }
     val e = (r as? API.Error)?.err
     if (
       e is ChatError.ChatErrorStore && e.storeError is StoreError.DuplicateName ||
@@ -4800,9 +4807,9 @@ val operatorsInfo: Map<OperatorTag, ServerOperatorInfo> = mapOf(
     ),
     website = "https://simplex.chat",
     logo = MR.images.decentralized,
-    largeLogo = MR.images.logo,
+    largeLogo = MR.images.operator_simplex,
     logoDarkMode = MR.images.decentralized_light,
-    largeLogoDarkMode = MR.images.logo_light
+    largeLogoDarkMode = MR.images.operator_simplex_light
   ),
   OperatorTag.Flux to ServerOperatorInfo(
     description = listOf(
@@ -4898,9 +4905,9 @@ data class ServerOperator(
       description = listOf("Default"),
       website = "https://simplex.chat",
       logo = MR.images.decentralized,
-      largeLogo = MR.images.logo,
+      largeLogo = MR.images.operator_simplex,
       logoDarkMode = MR.images.decentralized_light,
-      largeLogoDarkMode = MR.images.logo_light
+      largeLogoDarkMode = MR.images.operator_simplex_light
     )
 
     val sampleData1 = ServerOperator(

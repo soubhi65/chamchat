@@ -2,6 +2,7 @@ package chat.simplex.common.views.usersettings
 
 import SectionBottomSpacer
 import SectionDividerSpaced
+import SectionTextFooter
 import SectionView
 import itemHPadding
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ fun VersionInfoView(
         }
       }
     }
+    SectionTextFooter(stringResource(MR.strings.chamchat_licence_notice))
     SectionDividerSpaced()
 
     AdvancedSettingsAppSection(showSettingsModal, withAuth)

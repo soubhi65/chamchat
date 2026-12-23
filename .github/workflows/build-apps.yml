@@ -1,0 +1,144 @@
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CHAMCHAT_TURN_SERVERS: ${{ secrets.CHAMCHAT_TURN_SERVERS }} # see ChamChat.kt
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Get the chat core
+        run: scripts/chamchat/fetch-core.sh android
+      - name: Prepare the signing key
+        run: |
+          [ -n "$CHAMCHAT_TURN_SERVERS" ] || echo "::notice::CHAMCHAT_TURN_SERVERS is not set. This build uses SimpleX's call servers."
+          key="$RUNNER_TEMP/key.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$key"
+          else
+            echo "::notice::No signing key is set. This build has a throwaway key, so it can't update an installed ChamChat."
+            KEYSTORE_PASSWORD=$(openssl rand -hex 16); KEY_PASSWORD=$KEYSTORE_PASSWORD; KEY_ALIAS=test
+            echo "::add-mask::$KEYSTORE_PASSWORD"
+            keytool -genkeypair -keystore "$key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=ChamChat test build"
+            { echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "KEY_PASSWORD=$KEY_PASSWORD"; echo "KEY_ALIAS=$KEY_ALIAS"; } >> "$GITHUB_ENV"
+          fi
+      - name: Build
+        working-directory: apps/multiplatform
+        run: |
+          printf 'compression.level=7\nenable_debuggable=false\n' >> local.properties
+          ./gradlew :android:assembleFossRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/key.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          rm "$RUNNER_TEMP/key.jks"
+      - name: Check the app
+        working-directory: apps/multiplatform/android/build/outputs/apk/foss/release
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          for apk in chamchat.apk chamchat-armv7a.apk; do
+            "$tools/apksigner" verify "$apk"
+            "$tools/aapt2" dump badging "$apk" | tee badging | grep -E "^package|^application-label:"
+            grep -q "name='chat.cham.app'" badging && grep -q "application-label:'ChamChat'" badging
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chamchat-android
+          path: apps/multiplatform/android/build/outputs/apk/foss/release/chamchat*.apk
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -yq cmake build-essential desktop-file-utils strip-nondeterminism libfuse2 xvfb
+      - name: Get the chat core
+        run: scripts/chamchat/fetch-core.sh linux
+      - name: Test
+        working-directory: apps/multiplatform
+        run: xvfb-run -a ./gradlew :common:desktopTest
+      - name: Build the deb package
+        run: PREBUILT_CORE=1 scripts/desktop/make-deb-linux.sh
+      - name: Build the AppImage
+        run: scripts/desktop/make-appimage-linux.sh
+      - name: Collect
+        run: |
+          mkdir out
+          cp apps/multiplatform/release/main/deb/chamchat_x86_64.deb out/
+          cp apps/multiplatform/release/main/*.AppImage out/chamchat-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chamchat-linux
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ucrt64
+          path-type: inherit
+          install: make
+          pacboy: gcc:p cmake:p
+      - name: Get the chat core
+        shell: msys2 {0}
+        run: scripts/chamchat/fetch-core.sh windows
+      - name: Build the installer
+        shell: msys2 {0}
+        run: |
+          cd apps/multiplatform
+          ./gradlew packageMsi
+          mkdir -p ../../out && cp release/main/msi/*.msi ../../out/chamchat-windows-x86_64.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chamchat-windows
+          path: out/*
+          if-no-files-found: error

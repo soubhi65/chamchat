@@ -77,18 +77,16 @@ private fun SimpleXInfoDesktop(chatModel: ChatModel) {
         Spacer(Modifier.fillMaxHeight().weight(1f))
         Column(Modifier.widthIn(max = 600.dp).align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
           Box(Modifier.align(Alignment.CenterHorizontally)) {
-            AppBarTitle(stringResource(MR.strings.onboarding_be_free), bottomPadding = DEFAULT_PADDING, withPadding = false, overrideTitleColor = MaterialTheme.colors.onBackground, textAlign = TextAlign.Center, lineHeight = 42.sp)
+            AppBarTitle(stringResource(MR.strings.chamchat_tagline), bottomPadding = DEFAULT_PADDING, withPadding = false, overrideTitleColor = MaterialTheme.colors.onBackground, textAlign = TextAlign.Center, lineHeight = 42.sp)
           }
           Text(stringResource(MR.strings.onboarding_private_and_secure), style = MaterialTheme.typography.h3, fontWeight = FontWeight.Medium, color = MaterialTheme.colors.secondary, lineHeight = 25.sp, textAlign = TextAlign.Center)
           Spacer(Modifier.height(DEFAULT_PADDING_HALF))
-          ReadableText(MR.strings.onboarding_first_network, TextAlign.Center, padding = PaddingValues(), style = MaterialTheme.typography.body2.copy(color = MaterialTheme.colors.secondary))
+          ReadableText(MR.strings.chamchat_no_account, TextAlign.Center, padding = PaddingValues(), style = MaterialTheme.typography.body2.copy(color = MaterialTheme.colors.secondary))
         }
         Spacer(Modifier.fillMaxHeight().weight(1f))
         Column(Modifier.widthIn(max = 1000.dp).align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
           OnboardingActionButton(user, onboardingStage)
-          TextButtonBelowOnboardingButton(stringResource(MR.strings.why_simplex_is_built), icon = painterResource(MR.images.ic_info), onClick = {
-            ModalManager.fullscreen.showModal(forceAnimated = true) { HowItWorks(user, onboardingStage) }
-          })
+          TextButtonBelowOnboardingButton("", null)
         }
       }
     }
@@ -126,7 +124,7 @@ fun SimpleXInfoLayout(
     content = {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          stringResource(MR.strings.onboarding_be_free),
+          stringResource(MR.strings.chamchat_tagline),
           style = MaterialTheme.typography.h1,
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Center,
@@ -143,7 +141,7 @@ fun SimpleXInfoLayout(
           modifier = Modifier.padding(top = 14.dp)
         )
         Text(
-          stringResource(MR.strings.onboarding_first_network),
+          stringResource(MR.strings.chamchat_no_account),
           style = MaterialTheme.typography.body2,
           color = MaterialTheme.colors.secondary,
           textAlign = TextAlign.Center,
@@ -157,9 +155,7 @@ fun SimpleXInfoLayout(
         if (onboardingStage != null) {
           OnboardingActionButton(user, onboardingStage)
         }
-        TextButtonBelowOnboardingButton(stringResource(MR.strings.why_simplex_is_built), icon = painterResource(MR.images.ic_info), onClick = {
-          ModalManager.fullscreen.showModal { HowItWorks(user, onboardingStage) }
-        })
+        if (onboardingStage != null) TextButtonBelowOnboardingButton("", null)
       }
     }
   )

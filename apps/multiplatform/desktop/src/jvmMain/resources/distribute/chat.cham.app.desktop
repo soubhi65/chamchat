@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ChamChat
+Comment=Private messenger with no phone number, no email and no account
+Exec=/opt/chamchat/bin/chamchat %u
+Icon=/opt/chamchat/lib/chamchat
+Categories=Network;InstantMessaging;
+MimeType=x-scheme-handler/simplexchat;x-scheme-handler/simplex;

@@ -19,12 +19,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.simplex.common.BuildConfigCommon
+import chat.simplex.common.ChamChat
 import chat.simplex.common.model.*
 import chat.simplex.common.model.ChatController.appPrefs
 import chat.simplex.common.platform.*
@@ -40,6 +42,7 @@ import dev.icerock.moko.resources.compose.stringResource
 
 @Composable
 fun OnboardingConditionsView(chatModel: ChatModel) {
+  val uriHandler = LocalUriHandler.current
   LaunchedEffect(Unit) {
     prepareChatBeforeFinishingOnboarding()
   }
@@ -108,7 +111,7 @@ fun OnboardingConditionsView(chatModel: ChatModel) {
                       interactionSource = remember { MutableInteractionSource() },
                       indication = null
                     ) {
-                      ModalManager.fullscreen.showModal(endButtons = { ConditionsLinkButton() }) {
+                      if (ChamChat.hasOwnServers) ChamChat.conditionsUrl?.let(uriHandler::openExternalLink) else ModalManager.fullscreen.showModal(endButtons = { ConditionsLinkButton() }) {
                         SimpleConditionsView(rhId = null) {
                           ModalManager.fullscreen.closeModal()
                           acceptConditions(selectedOperatorIds.value)
@@ -121,7 +124,7 @@ fun OnboardingConditionsView(chatModel: ChatModel) {
           },
           button = {
             Column(Modifier.widthIn(max = 450.dp).padding(bottom = DEFAULT_PADDING * 2), horizontalAlignment = Alignment.CenterHorizontally) {
-              AcceptConditionsButton(enabled = selectedOperatorIds.value.isNotEmpty(), selectedOperatorIds)
+              AcceptConditionsButton(enabled = ChamChat.hasOwnServers || selectedOperatorIds.value.isNotEmpty(), selectedOperatorIds)
             }
           }
         )
@@ -132,6 +135,7 @@ fun OnboardingConditionsView(chatModel: ChatModel) {
 
 @Composable
 private fun OnboardingConditionsDesktop(selectedOperatorIds: MutableState<Set<Long>>) {
+  val uriHandler = LocalUriHandler.current
   CompositionLocalProvider(LocalAppBarHandler provides rememberAppBarHandler()) {
     ModalView({}, showClose = false, cardScreen = true) {
       ColumnWithScrollBar(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -154,7 +158,7 @@ private fun OnboardingConditionsDesktop(selectedOperatorIds: MutableState<Set<Lo
                   interactionSource = remember { MutableInteractionSource() },
                   indication = null
                 ) {
-                  ModalManager.fullscreen.showModal(forceAnimated = true, endButtons = { ConditionsLinkButton() }) {
+                  if (ChamChat.hasOwnServers) ChamChat.conditionsUrl?.let(uriHandler::openExternalLink) else ModalManager.fullscreen.showModal(forceAnimated = true, endButtons = { ConditionsLinkButton() }) {
                     SimpleConditionsView(rhId = null) {
                       ModalManager.fullscreen.closeModal()
                       acceptConditions(selectedOperatorIds.value)
@@ -166,7 +170,7 @@ private fun OnboardingConditionsDesktop(selectedOperatorIds: MutableState<Set<Lo
         }
         Spacer(Modifier.fillMaxHeight().weight(1f))
         Column(Modifier.widthIn(max = 1000.dp).align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
-          AcceptConditionsButton(enabled = selectedOperatorIds.value.isNotEmpty(), selectedOperatorIds)
+          AcceptConditionsButton(enabled = ChamChat.hasOwnServers || selectedOperatorIds.value.isNotEmpty(), selectedOperatorIds)
           TextButtonBelowOnboardingButton("", null)
         }
       }
@@ -320,7 +324,7 @@ private fun AcceptConditionsButton(
     labelId = MR.strings.onboarding_conditions_accept,
     onboarding = null,
     enabled = enabled,
-    onclick = { acceptConditions(selectedOperatorIds.value) }
+    onclick = { if (ChamChat.hasOwnServers) completeOnboarding() else acceptConditions(selectedOperatorIds.value) }
   )
 }
 

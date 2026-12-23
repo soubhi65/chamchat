@@ -222,6 +222,9 @@ fun badgeTypeName(t: BadgeType): String = when (t) {
   is BadgeType.Unknown -> t.type
 }
 
+// SimpleX sells these badges to fund its own work. ChamChat shows the ones people have, but doesn't offer them.
+const val SUPPORT_SIMPLEX_BADGES = false
+
 fun showBadgeInfoAlert(name: String, badge: LocalBadge, uriHandler: UriHandler) {
   // a verified badge's type is signed and can't be faked, so the real (possibly unknown) type name is the title
   val title = badgeTypeName(badge.badge.badgeType)
@@ -237,13 +240,7 @@ fun showBadgeInfoAlert(name: String, badge: LocalBadge, uriHandler: UriHandler) 
         text = generalGetString(MR.strings.badge_unknown_key_desc)
       )
     badge.badge.badgeType is BadgeType.Investor ->
-      AlertManager.shared.showAlertDialog(
-        title = title,
-        text = String.format(generalGetString(MR.strings.badge_invested), name),
-        confirmText = generalGetString(MR.strings.ok),
-        dismissText = generalGetString(MR.strings.learn_more),
-        onDismiss = { uriHandler.openUriCatching("https://simplex.chat/crowdfunding") }
-      )
+      AlertManager.shared.showAlertMsg(title = title, text = String.format(generalGetString(MR.strings.badge_invested), name))
     else -> {
       // Supporter, Legend and unknown types use the supporter wording
       val supports =
@@ -251,7 +248,7 @@ fun showBadgeInfoAlert(name: String, badge: LocalBadge, uriHandler: UriHandler) 
           String.format(generalGetString(MR.strings.badge_supported_simplex), name, localDate(badge.badge.badgeExpiry))
         else
           String.format(generalGetString(MR.strings.badge_supports_simplex), name)
-      if (noShownBadge()) {
+      if (SUPPORT_SIMPLEX_BADGES && noShownBadge()) {
         AlertManager.shared.showAlertDialog(
           title = title,
           text = supports,

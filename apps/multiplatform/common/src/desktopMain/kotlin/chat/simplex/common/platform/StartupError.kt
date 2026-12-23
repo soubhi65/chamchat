@@ -1,5 +1,6 @@
 package chat.simplex.common.platform
 
+import chat.simplex.common.ChamChat
 import com.sun.jna.*
 import com.sun.jna.platform.win32.*
 import com.sun.jna.platform.win32.WinDef.*
@@ -16,7 +17,7 @@ fun showStartupError(e: Throwable) {
   try {
     // Win32 edit controls only break lines on CRLF; normalize every line ending to one CRLF so the
     // trace does not render as merged lines (the JVM's own separator is CRLF on Windows, LF elsewhere)
-    showWindowsErrorWindow("SimpleX failed to start", e.stackTraceToString().lines().joinToString("\r\n"))
+    showWindowsErrorWindow("ChamChat failed to start", e.stackTraceToString().lines().joinToString("\r\n"))
   } catch (_: Throwable) {
     return // dialog failed to show; let the caller rethrow so the launcher's own box is the fallback
   }
@@ -25,8 +26,8 @@ fun showStartupError(e: Throwable) {
   exitProcess(0)
 }
 
-private const val ISSUES_URL = "https://github.com/simplex-chat/simplex-chat/issues"
-private const val SUPPORT_EMAIL = "chat@simplex.chat"
+private const val ISSUES_URL = "${ChamChat.SOURCE_URL}/issues"
+private const val SUPPORT_URL = ChamChat.WEBSITE
 
 // Win32 constants not defined in jna-platform
 private const val ES_MULTILINE = 0x0004
@@ -50,7 +51,7 @@ private const val APP_ICON_ID = 1 // the app icon jpackage embeds in the launche
 private const val DEFAULT_GUI_FONT = 17
 private const val OK_BUTTON_ID = 1
 private const val URL_LINK_ID = 2
-private const val EMAIL_LINK_ID = 3
+private const val SUPPORT_LINK_ID = 3
 
 // Shows a modal-style native error dialog: error icon and message, two clickable report-link statics,
 // a read-only selectable edit control with the stack trace, and an OK button. Blocks on its own
@@ -62,14 +63,14 @@ private fun showWindowsErrorWindow(title: String, trace: String) {
   val shellExecute = NativeLibrary.getInstance("shell32").getFunction("ShellExecuteW")
   val sendMessageW = user32native.getFunction("SendMessageW")
   val hInstance = Kernel32.INSTANCE.GetModuleHandle(null)
-  val className = "SimpleXStartupError"
+  val className = "ChamChatStartupError"
 
   // Paint static backgrounds white to match the window, and draw the two link statics in blue
   val whiteBrush = gdi32.getFunction("GetStockObject").invokePointer(arrayOf<Any?>(Integer.valueOf(WHITE_BRUSH)))
   val setTextColor = gdi32.getFunction("SetTextColor")
   // The link statics' HWNDs, set once created and read back in the paint callback
   var urlLinkHwnd = 0L
-  var emailLinkHwnd = 0L
+  var supportLinkHwnd = 0L
 
   fun open(target: String) = shellExecute.invokePointer(arrayOf<Any?>(
     Pointer.NULL, WString("open"), WString(target), Pointer.NULL, Pointer.NULL, Integer.valueOf(SW_SHOWNORMAL)))
@@ -81,12 +82,12 @@ private fun showWindowsErrorWindow(title: String, trace: String) {
         when (wParam.toInt() and 0xFFFF) {
           OK_BUTTON_ID -> user32.DestroyWindow(hwnd)
           URL_LINK_ID -> open(ISSUES_URL)                 // open the issue tracker in a browser
-          EMAIL_LINK_ID -> open("mailto:$SUPPORT_EMAIL")  // open the mail client
+          SUPPORT_LINK_ID -> open(SUPPORT_URL)
         }
         LRESULT(0)
       }
       uMsg == WM_CTLCOLORSTATIC -> {
-        if (lParam.toLong() == urlLinkHwnd || lParam.toLong() == emailLinkHwnd) {
+        if (lParam.toLong() == urlLinkHwnd || lParam.toLong() == supportLinkHwnd) {
           setTextColor.invokeInt(arrayOf<Any?>(Pointer.createConstant(wParam.toLong()), Integer.valueOf(LINK_COLOR)))
         }
         LRESULT(Pointer.nativeValue(whiteBrush))
@@ -128,14 +129,14 @@ private fun showWindowsErrorWindow(title: String, trace: String) {
     18, 18, 32, 32, window, null, hInstance, null)
   user32.SendMessage(iconView, STM_SETICON, WPARAM(Pointer.nativeValue(hErrorIcon)), LPARAM(0))
 
-  user32.CreateWindowEx(0, "STATIC", "SimpleX could not start. Copy the error below and report it via:",
+  user32.CreateWindowEx(0, "STATIC", "ChamChat could not start. Copy the error below and report it via:",
     WS_CHILD or WS_VISIBLE, 60, 20, cw - 80, 20, window, null, hInstance, null)
   val urlLink = user32.CreateWindowEx(0, "STATIC", ISSUES_URL, WS_CHILD or WS_VISIBLE or SS_NOTIFY,
     60, 46, cw - 80, 18, window, HMENU(Pointer.createConstant(URL_LINK_ID)), hInstance, null)
   urlLinkHwnd = Pointer.nativeValue(urlLink.pointer)
-  val emailLink = user32.CreateWindowEx(0, "STATIC", SUPPORT_EMAIL, WS_CHILD or WS_VISIBLE or SS_NOTIFY,
-    60, 68, cw - 80, 18, window, HMENU(Pointer.createConstant(EMAIL_LINK_ID)), hInstance, null)
-  emailLinkHwnd = Pointer.nativeValue(emailLink.pointer)
+  val supportLink = user32.CreateWindowEx(0, "STATIC", SUPPORT_URL, WS_CHILD or WS_VISIBLE or SS_NOTIFY,
+    60, 68, cw - 80, 18, window, HMENU(Pointer.createConstant(SUPPORT_LINK_ID)), hInstance, null)
+  supportLinkHwnd = Pointer.nativeValue(supportLink.pointer)
 
   val traceView = user32.CreateWindowEx(WS_EX_CLIENTEDGE, "EDIT", null,
     WS_CHILD or WS_VISIBLE or WS_VSCROLL or ES_MULTILINE or ES_READONLY or ES_AUTOVSCROLL,
@@ -148,7 +149,7 @@ private fun showWindowsErrorWindow(title: String, trace: String) {
 
   // The default control font is the dated bitmap "System" font; use the standard dialog font
   val hFont = gdi32.getFunction("GetStockObject").invokePointer(arrayOf<Any?>(Integer.valueOf(DEFAULT_GUI_FONT)))
-  for (view in listOf(urlLink, emailLink, traceView, okButton)) {
+  for (view in listOf(urlLink, supportLink, traceView, okButton)) {
     user32.SendMessage(view, WM_SETFONT, WPARAM(Pointer.nativeValue(hFont)), LPARAM(1))
   }
 
