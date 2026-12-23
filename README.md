@@ -24,7 +24,7 @@ The call relay needs a password, which is not in this repository. Put its addres
 
 ## Sign the Android app
 
-Without a signing key, each build is signed with a throwaway key, and a new build can't be installed over an old one. Add these repository secrets to sign with a permanent key: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Keep a backup of the key: if it is lost, people can't update the app.
+Without a signing key, each build is signed with a throwaway key, and a new build can't be installed over an old one. The repository secret `ANDROID_SIGNING_KEY` holds the permanent key: `<password>:<keystore in base64>`, on one line. The key's alias is `chamchat`. Keep a backup of the key: if it is lost, people can't update the app.
 
 ## Take a new SimpleX release
 

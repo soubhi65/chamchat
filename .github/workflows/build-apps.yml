@@ -21,11 +21,6 @@ jobs:
   android:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
-    env:
-      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,6 +33,8 @@ jobs:
       - name: Get the chat core
         run: scripts/chamchat/fetch-core.sh android
       - name: Prepare the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }} # <password>:<keystore in base64>
         run: |
           if [ -z "$CHAMCHAT_TURN_SERVERS" ]; then
             echo "::notice::CHAMCHAT_TURN_SERVERS is not set. This build uses SimpleX's call servers."
@@ -56,16 +53,21 @@ jobs:
             [ "$bad" = 0 ] || exit 1
           fi
           key="$RUNNER_TEMP/key.jks"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$key"
+          if [ -n "$SIGNING_KEY" ]; then
+            SIGNING_KEY=$(echo "$SIGNING_KEY" | tr -d ' \t\r\n')
+            KEYSTORE_PASSWORD=${SIGNING_KEY%%:*}; KEY_ALIAS=chamchat
+            echo "::add-mask::$KEYSTORE_PASSWORD"
+            echo "${SIGNING_KEY#*:}" | base64 -d > "$key" &&
+              keytool -list -keystore "$key" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" ||
+              { echo "::error::ANDROID_SIGNING_KEY is incomplete or in the wrong format"; exit 1; }
           else
             echo "::notice::No signing key is set. This build has a throwaway key, so it can't update an installed ChamChat."
-            KEYSTORE_PASSWORD=$(openssl rand -hex 16); KEY_PASSWORD=$KEYSTORE_PASSWORD; KEY_ALIAS=test
+            KEYSTORE_PASSWORD=$(openssl rand -hex 16); KEY_ALIAS=test
             echo "::add-mask::$KEYSTORE_PASSWORD"
-            keytool -genkeypair -keystore "$key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" \
+            keytool -genkeypair -keystore "$key" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" \
               -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=ChamChat test build"
-            { echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "KEY_PASSWORD=$KEY_PASSWORD"; echo "KEY_ALIAS=$KEY_ALIAS"; } >> "$GITHUB_ENV"
           fi
+          { echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"; echo "KEY_ALIAS=$KEY_ALIAS"; } >> "$GITHUB_ENV"
       - name: Build
         working-directory: apps/multiplatform
         run: |
@@ -74,14 +76,14 @@ jobs:
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/key.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
           rm "$RUNNER_TEMP/key.jks"
       - name: Check the app
         working-directory: apps/multiplatform/android/build/outputs/apk/foss/release
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           for apk in chamchat.apk chamchat-armv7a.apk; do
-            "$tools/apksigner" verify "$apk"
+            "$tools/apksigner" verify --print-certs "$apk" | grep -E "DN|SHA-256"
             "$tools/aapt2" dump badging "$apk" | tee badging | grep -E "^package|^application-label:"
             grep -q "name='chat.cham.app'" badging && grep -q "application-label:'ChamChat'" badging
           done
